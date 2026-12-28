@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Team {
+  id                  Int                 @id @default(autoincrement())
+  teamNumber          Int                 @unique
+  group               String              // "Boys" | "Girls"
+  expectedMemberCount Int                 // 2 or 3
+  createdAt           DateTime            @default(now())
+  students            Student[]
+  registrations       Registration[]
+  activeReservation   ProjectReservation?
+}
+
+model Student {
+  id                 Int      @id @default(autoincrement())
+  slotOrder          Int      // 1, 2, or 3 within the team
+  fullName           String
+  registrationNumber String?  @unique
+  isVerified         Boolean  @default(false)
+  teamId             Int
+  team               Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@unique([teamId, slotOrder])
+  @@index([teamId])
+}
+
+model Project {
+  id                Int                 @id @default(autoincrement())
+  projectNumber     Int                 @unique
+  categoryCode      String              // "A" | "B" | "C" | "D"
+  categoryName      String
+  title             String
+  problemStatement  String
+  status            String              @default("Available") // "Available" | "Selected"
+  registrations     Registration[]
+  activeReservation ProjectReservation?
+}
+
+model Registration {
+  id                String              @id @default(cuid())
+  referenceCode     String              @unique
+  teamId            Int
+  projectId         Int
+  status            String              @default("Registered") // "Registered" | "Cancelled"
+  submittedAt       DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  cancelledAt       DateTime?
+  cancelledReason   String?
+  team              Team                @relation(fields: [teamId], references: [id])
+  project           Project             @relation(fields: [projectId], references: [id])
+  activeReservation ProjectReservation?
+
+  @@index([teamId])
+  @@index([projectId])
+  @@index([status])
+}
+
+// Atomic lock table enforcing database-level uniqueness:
+// - One active registration per team (teamId @unique)
+// - One active team per problem statement (projectId @unique)
+// Deleting the reservation inside a transaction atomically releases the team and project on admin cancellation.
+model ProjectReservation {
+  id             Int          @id @default(autoincrement())
+  registrationId String       @unique
+  teamId         Int          @unique
+  projectId      Int          @unique
+  reservedAt     DateTime     @default(now())
+  registration   Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  team           Team         @relation(fields: [teamId], references: [id])
+  project        Project      @relation(fields: [projectId], references: [id])
+}
+
+model AdminUser {
+  id           Int        @id @default(autoincrement())
+  email        String     @unique
+  name         String
+  passwordHash String
+  role         String     @default("ADMIN")
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  auditLogs    AuditLog[]
+}
+
+model AuditLog {
+  id        Int        @id @default(autoincrement())
+  adminId   Int?
+  admin     AdminUser? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  action    String     // e.g. VERIFY_STUDENT_REG_NO, CANCEL_REGISTRATION, CORRECT_REGISTRATION, ADMIN_LOGIN
+  entity    String     // e.g. Student, Registration, AdminUser
+  entityId  String
+  reason    String?
+  details   String?    // JSON metadata
+  createdAt DateTime   @default(now())
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+}

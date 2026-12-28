@@ -206,19 +206,18 @@ export const OFFICIAL_TEAMS: SeedTeam[] = [
     group: "Girls",
     expectedMemberCount: 3,
     members: [
-      { slotOrder: 1, fullName: "VARSHINI SONA P S", registrationNumber: "910625103099" },
-      { slotOrder: 2, fullName: "RAJESHWARI G R", registrationNumber: "910625103062" },
-      { slotOrder: 3, fullName: "POORNIMA G S", registrationNumber: "910625103057" },
+      { slotOrder: 1, fullName: "SRIKAMALIDEVI T G", registrationNumber: "910625103086" },
+      { slotOrder: 2, fullName: "VARSHINI SONA P S", registrationNumber: "910625103099" },
+      { slotOrder: 3, fullName: "RAJESHWARI G R", registrationNumber: "910625103062" },
     ],
   },
   {
     teamNumber: 17,
     group: "Girls",
-    expectedMemberCount: 3,
+    expectedMemberCount: 2,
     members: [
-      { slotOrder: 1, fullName: "UBASHREE E", registrationNumber: "910625103097" },
-      { slotOrder: 2, fullName: "SHAVITHA ESWARI S", registrationNumber: "910625103076" },
-      { slotOrder: 3, fullName: "SANTHOSHI B R", registrationNumber: "910625103069" },
+      { slotOrder: 1, fullName: "POORNIMA G S", registrationNumber: "910625103057" },
+      { slotOrder: 2, fullName: "UBASHREE E", registrationNumber: "910625103097" },
     ],
   },
   {
@@ -227,17 +226,18 @@ export const OFFICIAL_TEAMS: SeedTeam[] = [
     expectedMemberCount: 3,
     members: [
       { slotOrder: 1, fullName: "SWETHA T R S", registrationNumber: "910625103090" },
-      { slotOrder: 2, fullName: "S. SWATHI SREE", registrationNumber: "910625103304" },
-      { slotOrder: 3, fullName: "SRIKAMALIDEVI T G", registrationNumber: "910625103086" },
+      { slotOrder: 2, fullName: "SHAVITHA ESWARI S", registrationNumber: "910625103076" },
+      { slotOrder: 3, fullName: "S. SWATHI SREE", registrationNumber: "910625103304" },
     ],
   },
   {
     teamNumber: 19,
     group: "Girls",
-    expectedMemberCount: 2,
+    expectedMemberCount: 3,
     members: [
-      { slotOrder: 1, fullName: "SRIJEYANANTHINI N", registrationNumber: "910625103085" },
-      { slotOrder: 2, fullName: "SWATHI K", registrationNumber: "910625103089" },
+      { slotOrder: 1, fullName: "SWATHI K", registrationNumber: "910625103089" },
+      { slotOrder: 2, fullName: "SRIJEYANANTHINI N", registrationNumber: "910625103085" },
+      { slotOrder: 3, fullName: "SANTHOSHI B R", registrationNumber: "910625103069" },
     ],
   },
 ];

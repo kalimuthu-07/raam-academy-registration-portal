@@ -104,10 +104,10 @@ describe("RAAM Academy Final Project Registration Portal — Full Acceptance Sui
     expect(boysCount).toBe(34);
     expect(girlsCount).toBe(19);
 
-    // TEST 3 & TEST 4: 2-member teams are 3, 12, 14, 19; all others are 3-member teams
+    // TEST 3 & TEST 4: 2-member teams are 3, 12, 14, 17; all others are 3-member teams
     const twoMemberTeams = teams.filter((t) => t.expectedMemberCount === 2).map((t) => t.teamNumber);
     const threeMemberTeams = teams.filter((t) => t.expectedMemberCount === 3).map((t) => t.teamNumber);
-    expect(twoMemberTeams).toEqual([3, 12, 14, 19]);
+    expect(twoMemberTeams).toEqual([3, 12, 14, 17]);
     expect(threeMemberTeams).toHaveLength(15);
     for (const t of teams) {
       expect(t.students.length).toBe(t.expectedMemberCount);
@@ -138,10 +138,10 @@ describe("RAAM Academy Final Project Registration Portal — Full Acceptance Sui
       ["SHAHANA SRI V", "RAKSHANA SHRI K", "VISHALI GANGATHARAN L G"],
       ["SOWMIYA SRI A V N", "SRUTHI K"],
       ["S. SAHANA", "SRIDEVI K M", "SRI KAVITHA G"],
-      ["VARSHINI SONA P S", "RAJESHWARI G R", "POORNIMA G S"],
-      ["UBASHREE E", "SHAVITHA ESWARI S", "SANTHOSHI B R"],
-      ["SWETHA T R S", "S. SWATHI SREE", "SRIKAMALIDEVI T G"],
-      ["SRIJEYANANTHINI N", "SWATHI K"],
+      ["SRIKAMALIDEVI T G", "VARSHINI SONA P S", "RAJESHWARI G R"],
+      ["POORNIMA G S", "UBASHREE E"],
+      ["SWETHA T R S", "SHAVITHA ESWARI S", "S. SWATHI SREE"],
+      ["SWATHI K", "SRIJEYANANTHINI N", "SANTHOSHI B R"],
     ]);
 
     const assignedNames = students.map((student) => student.fullName);

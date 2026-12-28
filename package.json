@@ -2,15 +2,19 @@
   "name": "raam-academy-registration-portal",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
+    "postinstall": "prisma generate",
     "db:generate": "prisma generate",
-    "db:push": "prisma db push",
-    "db:migrate": "prisma migrate dev",
+    "db:migrate": "prisma migrate deploy",
+    "db:copy-sqlite": "tsx prisma/copy-from-sqlite.ts",
     "db:seed": "tsx prisma/seed.ts",
     "test": "vitest run"
   },
@@ -30,6 +34,7 @@
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
+    "embedded-postgres": "^19.0.0-beta.20",
     "prisma": "^6.6.0",
     "tailwindcss": "^4.1.8",
     "tsx": "^4.19.4",

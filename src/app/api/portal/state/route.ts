@@ -1,13 +1,11 @@
 import { NextResponse } from "next/server";
-import { ensureSqliteConcurrencyPragmas, prisma } from "@/lib/db";
+import { prisma } from "@/lib/db";
 import { getPortalReadiness } from "@/lib/registration";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    await ensureSqliteConcurrencyPragmas();
-
     const [readiness, teams, projects] = await Promise.all([
       getPortalReadiness(),
       prisma.team.findMany({

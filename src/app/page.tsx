@@ -9,15 +9,13 @@ import {
   Users,
   BookOpen,
 } from "lucide-react";
-import { ensureSqliteConcurrencyPragmas, prisma } from "@/lib/db";
+import { prisma } from "@/lib/db";
 import { CATEGORY_DEFINITIONS } from "@/data/seedData";
 import { getPortalReadiness } from "@/lib/registration";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  await ensureSqliteConcurrencyPragmas();
-
   const [readiness, totalStudents, teams, projects] = await Promise.all([
     getPortalReadiness(),
     prisma.student.count(),

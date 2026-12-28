@@ -1,0 +1,8 @@
+.env
+.env*.local
+backups
+prisma/*.db*
+prisma/pre-girls-update-snapshot.json
+.next
+node_modules
+tests

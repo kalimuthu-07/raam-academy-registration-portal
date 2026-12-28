@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdminSession } from "@/lib/auth";
-import { ensureSqliteConcurrencyPragmas, prisma } from "@/lib/db";
+import { prisma } from "@/lib/db";
 import { getPortalReadiness } from "@/lib/registration";
 
 export const dynamic = "force-dynamic";
@@ -10,8 +10,6 @@ export async function GET() {
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
-    await ensureSqliteConcurrencyPragmas();
-
     const [readiness, teams, projects, auditLogs, cancelledRegistrations] = await Promise.all([
       getPortalReadiness(),
       prisma.team.findMany({

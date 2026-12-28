@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execSync } from "child_process";
 import fs from "fs";
+import os from "os";
 import path from "path";
+import EmbeddedPostgres from "embedded-postgres";
 import ExcelJS from "exceljs";
 import { PrismaClient } from "@prisma/client";
 import { seedDatabase } from "../prisma/seed";
@@ -17,9 +19,21 @@ import {
 } from "../src/lib/admin";
 import { buildRegistrationsWorkbook } from "../src/lib/excel";
 import { createSessionToken, verifySessionToken } from "../src/lib/auth";
+import { beginLoginAttempt, clearLoginAttempts } from "../src/lib/rateLimit";
 
-const TEST_DB_PATH = path.resolve(__dirname, "../prisma/test-portal.db");
-const TEST_DB_URL = `file:${TEST_DB_PATH.replace(/\\/g, "/")}`;
+// Tests always run against a throwaway local PostgreSQL server.
+const TEST_DB_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "raam-test-pg-"));
+const TEST_DB_PORT = 55432 + Math.floor(Math.random() * 1000);
+const TEST_DB_URL = `postgresql://postgres:test@127.0.0.1:${TEST_DB_PORT}/postgres`;
+const pg = new EmbeddedPostgres({
+  databaseDir: path.join(TEST_DB_DIR, "data"),
+  user: "postgres",
+  password: "test",
+  port: TEST_DB_PORT,
+  persistent: false,
+  initdbFlags: ["--encoding=UTF8", "--locale=C"],
+  onLog: () => {},
+});
 
 let prisma: PrismaClient;
 let adminId: number;
@@ -38,18 +52,17 @@ async function getTeamMembersPayload(teamNumber: number) {
 
 beforeAll(async () => {
   process.env.DATABASE_URL = TEST_DB_URL;
+  process.env.DIRECT_URL = TEST_DB_URL;
   process.env.SESSION_SECRET = "test_raam_academy_session_secret_key_for_vitest_suite_2026";
   process.env.ADMIN_EMAIL = "admin@raamtech.com";
   process.env.ADMIN_PASSWORD = "Test_Admin_Password_2026!";
 
-  for (const suffix of ["", "-wal", "-shm", "-journal"]) {
-    const file = `${TEST_DB_PATH}${suffix}`;
-    if (fs.existsSync(file)) fs.unlinkSync(file);
-  }
+  await pg.initialise();
+  await pg.start();
 
-  execSync("npx prisma db push --skip-generate --accept-data-loss", {
+  execSync("npx prisma migrate deploy", {
     cwd: path.resolve(__dirname, ".."),
-    env: { ...process.env, DATABASE_URL: TEST_DB_URL },
+    env: { ...process.env, DATABASE_URL: TEST_DB_URL, DIRECT_URL: TEST_DB_URL },
     stdio: "pipe",
   });
 
@@ -64,16 +77,8 @@ afterAll(async () => {
   if (prisma) {
     await prisma.$disconnect();
   }
-  for (const suffix of ["", "-wal", "-shm", "-journal"]) {
-    const file = `${TEST_DB_PATH}${suffix}`;
-    if (fs.existsSync(file)) {
-      try {
-        fs.unlinkSync(file);
-      } catch {
-        // ignore cleanup race on Windows
-      }
-    }
-  }
+  await pg.stop();
+  fs.rmSync(TEST_DB_DIR, { recursive: true, force: true, maxRetries: 5 });
 });
 
 describe("RAAM Academy Final Project Registration Portal — Full Acceptance Suite", () => {
@@ -475,6 +480,24 @@ describe("RAAM Academy Final Project Registration Portal — Full Acceptance Sui
     expect(p19After.status).toBe("Selected");
     expect(cancelLogs).toHaveLength(1);
     expect(correctLogs).toHaveLength(1);
+  });
+
+  it("Rate-limits repeated admin login attempts and resets after success", async () => {
+    const email = "admin@raamtech.com";
+    const start = new Date();
+    for (let i = 0; i < 5; i++) {
+      expect((await beginLoginAttempt(email, "10.0.0.1", prisma, start)).allowed).toBe(true);
+    }
+    expect((await beginLoginAttempt(email, "10.0.0.1", prisma, start)).allowed).toBe(false);
+    expect((await beginLoginAttempt(email, "10.0.0.2", prisma, start)).allowed).toBe(true);
+
+    const later = new Date(start.getTime() + 16 * 60 * 1000);
+    expect((await beginLoginAttempt(email, "10.0.0.1", prisma, later)).allowed).toBe(true);
+
+    await clearLoginAttempts(email, "10.0.0.1", prisma);
+    for (let i = 0; i < 5; i++) {
+      expect((await beginLoginAttempt(email, "10.0.0.1", prisma, later)).allowed).toBe(true);
+    }
   });
 
   it("TEST 11: Admin session token verification blocks invalid, empty, and tampered tokens", () => {

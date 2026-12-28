@@ -125,6 +125,7 @@ export async function requireAdminSession(): Promise<
 }
 
 export function shouldUseSecureCookie(request?: Request): boolean {
+  if (process.env.VERCEL) return true;
   if (process.env.COOKIE_SECURE === "true") return true;
   if (process.env.COOKIE_SECURE === "false") return false;
   if (request) {

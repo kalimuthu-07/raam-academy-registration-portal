@@ -1,6 +1,6 @@
 import { Prisma, PrismaClient } from "@prisma/client";
 import { z } from "zod";
-import { ensureSqliteConcurrencyPragmas, prisma as defaultPrisma } from "./db";
+import { prisma as defaultPrisma } from "./db";
 
 export const registrationSubmissionSchema = z.object({
   teamNumber: z.number().int().min(1).max(19),
@@ -111,8 +111,6 @@ export async function submitTeamRegistration(
   rawInput: unknown,
   client: PrismaClient = defaultPrisma
 ) {
-  await ensureSqliteConcurrencyPragmas(client);
-
   const parsed = registrationSubmissionSchema.safeParse(rawInput);
   if (!parsed.success) {
     const firstIssue = parsed.error.issues[0];
@@ -316,6 +314,14 @@ export async function submitTeamRegistration(
   } catch (err) {
     if (err instanceof RegistrationError) {
       throw err;
+    }
+
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2034") {
+      throw new RegistrationError(
+        "This registration conflicts with another submission. Please refresh and try again.",
+        409,
+        "RESERVATION_CONFLICT"
+      );
     }
 
     const { isUnique, targets } = isUniqueConstraintError(err);

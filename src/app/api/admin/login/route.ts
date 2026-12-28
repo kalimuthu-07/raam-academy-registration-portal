@@ -6,10 +6,11 @@ import {
   createSessionToken,
 } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { beginLoginAttempt, clearLoginAttempts, getClientIp } from "@/lib/rateLimit";
 
 const loginSchema = z.object({
-  email: z.string().trim().email("Enter a valid administrator email."),
-  password: z.string().min(1, "Password is required."),
+  email: z.string().trim().max(254).email("Enter a valid administrator email."),
+  password: z.string().min(1, "Password is required.").max(256),
 });
 
 export async function POST(request: NextRequest) {
@@ -23,6 +24,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const ip = getClientIp(request);
+    const attempt = await beginLoginAttempt(parsed.data.email, ip);
+    if (!attempt.allowed) {
+      const minutes = Math.ceil(attempt.retryAfterSeconds / 60);
+      return NextResponse.json(
+        { error: `Too many failed sign-in attempts. Please try again in ${minutes} minute(s).` },
+        { status: 429, headers: { "Retry-After": String(attempt.retryAfterSeconds) } }
+      );
+    }
+
     const admin = await authenticateAdmin(parsed.data.email, parsed.data.password);
     if (!admin) {
       return NextResponse.json(
@@ -30,6 +41,7 @@ export async function POST(request: NextRequest) {
         { status: 401 }
       );
     }
+    await clearLoginAttempts(parsed.data.email, ip);
 
     const token = createSessionToken(admin);
 

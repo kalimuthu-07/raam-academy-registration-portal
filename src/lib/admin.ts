@@ -1,6 +1,6 @@
 import { Prisma, PrismaClient } from "@prisma/client";
 import { z } from "zod";
-import { ensureSqliteConcurrencyPragmas, prisma as defaultPrisma } from "./db";
+import { prisma as defaultPrisma } from "./db";
 import { normalizeRegNumber } from "./registration";
 
 export class AdminActionError extends Error {
@@ -45,7 +45,6 @@ export async function updateStudentRegisterNumber(
   adminId: number,
   client: PrismaClient = defaultPrisma
 ) {
-  await ensureSqliteConcurrencyPragmas(client);
   const parsed = verifyStudentSchema.safeParse(rawInput);
   if (!parsed.success) {
     throw new AdminActionError(parsed.error.issues[0]?.message || "Invalid register number.", 400);
@@ -118,19 +117,24 @@ export async function updateStudentRegisterNumber(
   }
 }
 
+// Serialize overlapping admin cancel/correct actions on the same registration.
+async function lockRegistrationRow(tx: Prisma.TransactionClient, registrationId: string) {
+  await tx.$queryRaw`SELECT id FROM "Registration" WHERE id = ${registrationId} FOR UPDATE`;
+}
+
 export async function cancelTeamRegistration(
   registrationId: string,
   rawInput: unknown,
   adminId: number,
   client: PrismaClient = defaultPrisma
 ) {
-  await ensureSqliteConcurrencyPragmas(client);
   const parsed = cancelRegistrationSchema.safeParse(rawInput);
   if (!parsed.success) {
     throw new AdminActionError(parsed.error.issues[0]?.message || "Cancellation reason is required.", 400);
   }
 
   return client.$transaction(async (tx) => {
+    await lockRegistrationRow(tx, registrationId);
     const registration = await tx.registration.findUnique({
       where: { id: registrationId },
       include: {
@@ -196,7 +200,6 @@ export async function correctTeamRegistration(
   adminId: number,
   client: PrismaClient = defaultPrisma
 ) {
-  await ensureSqliteConcurrencyPragmas(client);
   const parsed = correctRegistrationSchema.safeParse(rawInput);
   if (!parsed.success) {
     throw new AdminActionError(parsed.error.issues[0]?.message || "Invalid correction request.", 400);
@@ -204,6 +207,7 @@ export async function correctTeamRegistration(
 
   try {
     return await client.$transaction(async (tx) => {
+      await lockRegistrationRow(tx, registrationId);
       const registration = await tx.registration.findUnique({
         where: { id: registrationId },
         include: {

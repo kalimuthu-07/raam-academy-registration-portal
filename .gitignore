@@ -41,3 +41,7 @@ prisma/pre-girls-update-snapshot.json
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local backups and vercel
+/backups
+.vercel

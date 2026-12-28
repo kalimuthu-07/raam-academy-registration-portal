@@ -14,6 +14,7 @@ function formatProjectNum(n: number | null) {
 function formatTimestamp(date: Date | null | undefined) {
   if (!date) return "";
   return date.toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
     dateStyle: "medium",
     timeStyle: "short",
   });
